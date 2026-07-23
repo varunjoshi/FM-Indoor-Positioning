@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FM Indoor Positioning System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .button-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .button-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            margin-bottom: 10px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .location-list {
+            list-style: none;
+        }
+        
+        .location-item {
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .location-info {
+            flex: 1;
+        }
+        
+        .location-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .location-meta {
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .results {
+            padding: 20px;
+            background: #f0f7ff;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .match {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .match-location {
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-bottom: 5px;
+        }
+        
+        .confidence {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .confidence-high {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .confidence-medium {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .confidence-low {
+            background: #f44336;
+            color: white;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 10px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .error.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📻 FM Indoor Positioning</h1>
+            <p class="subtitle">GPS-free location using radio fingerprints</p>
+        </header>
+        
+        <!-- Scan Panel -->
+        <div class="panel">
+            <h2>🔍 Scan FM Band</h2>
+            <p>Scan for FM stations and view signal strengths</p>
+            <button class="button" onclick="scanFM()">Start Scan</button>
+            <div id="scanLoading" class="loading"></div>
+            <div id="scanResults"></div>
+        </div>
+        
+        <!-- Record Panel -->
+        <div class="panel">
+            <h2>📍 Record Location</h2>
+            <p>Save current FM fingerprint with a location label</p>
+            <input type="text" id="locationName" placeholder="Location name (e.g., Office Desk)">
+            <textarea id="locationNotes" placeholder="Notes (optional)" rows="2"></textarea>
+            <button class="button" onclick="recordLocation()">Record Location</button>
+            <div id="recordLoading" class="loading"></div>
+            <div id="recordError" class="error"></div>
+        </div>
+        
+        <!-- Locate Panel -->
+        <div class="panel">
+            <h2>🎯 Find Current Location</h2>
+            <p>Scan and compare to known locations</p>
+            <button class="button" onclick="locatePosition()">Locate Me</button>
+            <div id="locateLoading" class="loading"></div>
+            <div id="locateResults"></div>
+        </div>
+        
+        <!-- Locations Panel -->
+        <div class="panel">
+            <h2>📋 Recorded Locations</h2>
+            <button class="button button-secondary" onclick="loadLocations()">Refresh List</button>
+            <div id="locationsLoading" class="loading"></div>
+            <ul id="locationsList" class="location-list"></ul>
+        </div>
+        
+        <!-- Stats Panel -->
+        <div class="panel">
+            <h2>📊 Statistics</h2>
+            <button class="button button-secondary" onclick="loadStats()">Load Stats</button>
+            <div id="statsLoading" class="loading"></div>
+            <div id="statsContent"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = '';
+        
+        function showLoading(elementId) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = '<div class="spinner"></div><p>Processing...</p>';
+            el.classList.add('active');
+        }
+        
+        function hideLoading(elementId) {
+            document.getElementById(elementId).classList.remove('active');
+        }
+        
+        function showError(elementId, message) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.classList.add('active');
+            setTimeout(() => el.classList.remove('active'), 5000);
+        }
+        
+        async function scanFM() {
+            showLoading('scanLoading');
+            document.getElementById('scanResults').innerHTML = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/scan`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({duration: 10})
+                });
+                
+                const data = await response.json();
+                hideLoading('scanLoading');
+                
+                if (data.success) {
+                    let html = '<div class="results">';
+                    html += `<h3>Detected ${data.total_frequencies} Frequencies</h3>`;
+                    html += '<h4>Top 10 Stations:</h4>';
+                    
+                    data.top_stations.slice(0, 10).forEach(station => {
+                        const barWidth = Math.max(0, (station.strength + 80) * 2);
+                        html += `<div style="margin: 8px 0;">`;
+                        html += `<strong>${station.freq.toFixed(2)} MHz</strong>: ${station.strength.toFixed(1)} dB `;
+                        html += `<div style="display: inline-block; width: ${barWidth}px; height: 20px; background: #667eea; vertical-align: middle;"></div>`;
+                        html += `</div>`;
+                    });
+                    
+                    html += '</div>';
+                    document.getElementById('scanResults').innerHTML = html;
+                }
+            } catch (error) {
+                hideLoading('scanLoading');
+                showError('scanResults', `Error: ${error.message}`);
+            }
+        }
+        
+        async function recordLocation() {
+            const location = document.getElementById('locationName').value.trim();
+            const notes = document.getElementById('locationNotes').value.trim();
+            
+            if (!location) {
+                showError('recordError', 'Please enter a location name');
+                return;
+            }
+            
+            showLoading('recordLoading');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/record`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({location, notes, duration: 10})
+                });
+                
+                const data = await response.json();
+                hideLoading('recordLoading');
+                
+                if (data.success) {
+                    alert(`✓ Recorded "${location}" with ${data.frequencies} frequencies`);
+                    document.getElementById('locationName').value = '';
+                    document.getElementById('locationNotes').value = '';
+                    loadLocations();
+                }
+            } catch (error) {
+                hideLoading('recordLoading');
+                showError('recordError', `Error: ${error.message}`);
+            }
+        }
+        
+        async function locatePosition() {
+            showLoading('locateLoading');
+            document.getElementById('locateResults').innerHTML = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/locate`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({duration: 10})
+                });
+                
+                const data = await response.json();
+                hideLoading('locateLoading');
+                
+                if (data.success && data.matches.length > 0) {
+                    let html = '<div class="results"><h3>Location Matches:</h3>';
+                    
+                    data.matches.forEach((match, i) => {
+                        const confidenceLevel = match.confidence > 0.7 ? 'high' : 
+                                              match.confidence > 0.5 ? 'medium' : 'low';
+                        const stars = '★'.repeat(Math.round(match.confidence * 5));
+                        
+                        html += `<div class="match">`;
+                        html += `<div class="match-location">${i + 1}. ${match.location}</div>`;
+                        html += `<span class="confidence confidence-${confidenceLevel}">`;
+                        html += `${(match.confidence * 100).toFixed(0)}%</span> ${stars}`;
+                        if (match.metadata.notes) {
+                            html += `<div style="margin-top: 5px; color: #666;">${match.metadata.notes}</div>`;
+                        }
+                        html += `</div>`;
+                    });
+                    
+                    html += '</div>';
+                    document.getElementById('locateResults').innerHTML = html;
+                }
+            } catch (error) {
+                hideLoading('locateLoading');
+                showError('locateResults', `Error: ${error.message}`);
+            }
+        }
+        
+        async function loadLocations() {
+            showLoading('locationsLoading');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/locations`);
+                const data = await response.json();
+                hideLoading('locationsLoading');
+                
+                if (data.success) {
+                    const list = document.getElementById('locationsList');
+                    
+                    if (data.locations.length === 0) {
+                        list.innerHTML = '<p style="padding: 20px; text-align: center; color: #666;">No locations recorded yet</p>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    data.locations.forEach(loc => {
+                        const date = new Date(loc.timestamp * 1000).toLocaleString();
+                        html += `<li class="location-item">`;
+                        html += `<div class="location-info">`;
+                        html += `<div class="location-name">${loc.location}</div>`;
+                        html += `<div class="location-meta">`;
+                        html += `${date} • ${loc.frequencies} frequencies`;
+                        if (loc.metadata.notes) {
+                            html += ` • ${loc.metadata.notes}`;
+                        }
+                        html += `</div></div>`;
+                        html += `<button class="button button-secondary" onclick="deleteLocation(${loc.index})">Delete</button>`;
+                        html += `</li>`;
+                    });
+                    
+                    list.innerHTML = html;
+                }
+            } catch (error) {
+                hideLoading('locationsLoading');
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        async function deleteLocation(index) {
+            if (!confirm('Delete this location?')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/locations/${index}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    loadLocations();
+                }
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        async function loadStats() {
+            showLoading('statsLoading');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/stats`);
+                const data = await response.json();
+                hideLoading('statsLoading');
+                
+                if (data.success) {
+                    const stats = data.stats;
+                    let html = '<div class="stats-grid">';
+                    
+                    html += `<div class="stat-card">`;
+                    html += `<div class="stat-value">${stats.total_locations}</div>`;
+                    html += `<div class="stat-label">Locations</div>`;
+                    html += `</div>`;
+                    
+                    html += `<div class="stat-card">`;
+                    html += `<div class="stat-value">${stats.avg_frequencies_per_location.toFixed(0)}</div>`;
+                    html += `<div class="stat-label">Avg Frequencies</div>`;
+                    html += `</div>`;
+                    
+                    html += `<div class="stat-card">`;
+                    html += `<div class="stat-value">${stats.total_frequencies}</div>`;
+                    html += `<div class="stat-label">Total Readings</div>`;
+                    html += `</div>`;
+                    
+                    html += '</div>';
+                    document.getElementById('statsContent').innerHTML = html;
+                }
+            } catch (error) {
+                hideLoading('statsLoading');
+                alert(`Error: ${error.message}`);
+            }
+        }
+        
+        // Auto-load locations on page load
+        window.onload = () => {
+            loadLocations();
+        };
+    </script>
+</body>
+</html>
